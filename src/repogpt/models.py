@@ -7,17 +7,25 @@ from typing import Any, Protocol
 
 @dataclass
 class AnalysisConf:
+    """Configuration for what to analyze (domain concerns)."""
+
     repo_path: Path
     include_tests: bool = False
     max_file_size: int = 2_000_000
     languages: list[str] | None = None
+
+
+@dataclass
+class RuntimeConf:
+    """Configuration for how to execute the analysis (runtime concerns)."""
+
     output: Path | None = None
-    flatten_kind: str = "node"
-    output_format: str = "json"
+    flatten_kind: str = "node"  # "node" | "file"
+    output_format: str = "json"  # "json" | "ndjson"
     to_stdout: bool = False
-    # --- phase‑3 ---
-    log_level: str = "INFO"  # DEBUG | INFO
+    log_level: str = "INFO"  # "DEBUG" | "INFO"
     fail_fast: bool = False  # abort on first parser error
+
 
 
 @dataclass
@@ -33,6 +41,7 @@ class CodeNode:
     name: str | None = None
     language: str | None = None
     path: str | None = None
+    signature: str | None = None
     start_line: int | None = None
     end_line: int | None = None
     docstring: str | None = None
@@ -69,3 +78,18 @@ class ParserInterface(Protocol):
 
 class ProcessorInterface(Protocol):
     def process(self, root: CodeNode) -> CodeNode: ...
+
+
+class FormatterProtocol(Protocol):
+    def format(self, root: CodeNode) -> str: ...
+
+
+class NodeType:
+    """Constants for CodeNode types."""
+
+    MODULE = "Module"
+    CLASS = "Class"
+    FUNCTION = "Function"
+    IMPORT = "Import"
+    HEADING = "Heading"
+    CODE_BLOCK = "CodeBlock"

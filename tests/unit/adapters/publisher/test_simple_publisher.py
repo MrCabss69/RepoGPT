@@ -3,13 +3,13 @@ from pathlib import Path
 from typing import Any
 
 from repogpt.adapters.publisher.simple_publisher import SimplePublisher
-from repogpt.models import AnalysisConf, CodeNode, PipelineResult
+from repogpt.models import AnalysisConf, CodeNode, PipelineResult, RuntimeConf
 
 
 def test_publish_json(tmp_path: Path) -> None:
     output = tmp_path / "out.json"
-    conf = AnalysisConf(
-        repo_path=tmp_path,
+    analysis_conf = AnalysisConf(repo_path=tmp_path)
+    runtime_conf = RuntimeConf(
         output=output,
         output_format="json",
         flatten_kind="node",
@@ -33,7 +33,7 @@ def test_publish_json(tmp_path: Path) -> None:
     )
 
     publisher = SimplePublisher()
-    publisher.publish([result], conf)
+    publisher.publish([result], analysis_conf, runtime_conf)
 
     data = json.loads(output.read_text(encoding="utf-8"))
     assert len(data) == 1
@@ -46,8 +46,8 @@ def test_publish_json(tmp_path: Path) -> None:
 
 def test_publish_ndjson(tmp_path: Path) -> None:
     output = tmp_path / "out.ndjson"
-    conf = AnalysisConf(
-        repo_path=tmp_path,
+    analysis_conf = AnalysisConf(repo_path=tmp_path)
+    runtime_conf = RuntimeConf(
         output=output,
         output_format="ndjson",
         flatten_kind="node",
@@ -71,7 +71,7 @@ def test_publish_ndjson(tmp_path: Path) -> None:
     )
 
     publisher = SimplePublisher()
-    publisher.publish([result], conf)
+    publisher.publish([result], analysis_conf, runtime_conf)
 
     lines = output.read_text(encoding="utf-8").splitlines()
     data = [json.loads(line) for line in lines if line.strip()]
@@ -84,8 +84,8 @@ def test_publish_ndjson(tmp_path: Path) -> None:
 
 
 def test_publish_stdout(capsys: Any) -> None:
-    conf = AnalysisConf(
-        repo_path=Path.cwd(),
+    analysis_conf = AnalysisConf(repo_path=Path.cwd())
+    runtime_conf = RuntimeConf(
         to_stdout=True,
         output_format="json",
         flatten_kind="node",
@@ -108,7 +108,7 @@ def test_publish_stdout(capsys: Any) -> None:
     )
 
     publisher = SimplePublisher()
-    publisher.publish([result], conf)
+    publisher.publish([result], analysis_conf, runtime_conf)
 
     out = capsys.readouterr().out
     data = json.loads(out)
@@ -122,8 +122,8 @@ def test_publish_stdout(capsys: Any) -> None:
 
 def test_publish_with_error(tmp_path: Path) -> None:
     output = tmp_path / "out.json"
-    conf = AnalysisConf(
-        repo_path=tmp_path,
+    analysis_conf = AnalysisConf(repo_path=tmp_path)
+    runtime_conf = RuntimeConf(
         output=output,
         output_format="json",
         flatten_kind="node",
@@ -137,7 +137,7 @@ def test_publish_with_error(tmp_path: Path) -> None:
     )
 
     publisher = SimplePublisher()
-    publisher.publish([result], conf)
+    publisher.publish([result], analysis_conf, runtime_conf)
 
     data = json.loads(output.read_text(encoding="utf-8"))
     assert data == []
@@ -145,14 +145,14 @@ def test_publish_with_error(tmp_path: Path) -> None:
 
 def test_publish_empty_results(tmp_path: Path) -> None:
     output = tmp_path / "out.json"
-    conf = AnalysisConf(
-        repo_path=tmp_path,
+    analysis_conf = AnalysisConf(repo_path=tmp_path)
+    runtime_conf = RuntimeConf(
         output=output,
         output_format="json",
         flatten_kind="node",
     )
     publisher = SimplePublisher()
-    publisher.publish([], conf)
+    publisher.publish([], analysis_conf, runtime_conf)
 
     data = json.loads(output.read_text(encoding="utf-8"))
     assert data == []

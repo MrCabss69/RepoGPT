@@ -4,7 +4,7 @@ import ast
 from typing import Any
 from uuid import uuid4
 
-from repogpt.models import CodeNode, ParserInput, ParserInterface
+from repogpt.models import CodeNode, NodeType, ParserInput, ParserInterface
 from repogpt.utils.text_processing import (
     count_blank_lines,
     extract_comments,
@@ -23,7 +23,7 @@ class PythonParser(ParserInterface):
         # --- Root node (Module) ---
         root = CodeNode(
             id=str(uuid4()),
-            type="Module",
+            type=NodeType.MODULE,
             name=path.stem,
             language="python",
             path=str(path),
@@ -74,7 +74,7 @@ class PythonParser(ParserInterface):
         imports = [{"name": a.name, "type": "external"} for a in node.names]
         return CodeNode(
             id=str(uuid4()),
-            type="Import",
+            type=NodeType.IMPORT,
             name=None,
             path=parent.path,
             parent_id=parent.id,
@@ -85,30 +85,45 @@ class PythonParser(ParserInterface):
         )
 
     def _make_class_node(self, node: ast.ClassDef, parent: CodeNode) -> CodeNode:
+        # Reconstruct class signature: class Name(Bases):
+        bases = [ast.unparse(b) for b in node.bases]
+        kw = [f"{k.arg}={ast.unparse(k.value)}" for k in node.keywords if k.arg]
+        all_bases = bases + kw
+        bases_str = f"({', '.join(all_bases)})" if all_bases else ""
+        signature = f"class {node.name}{bases_str}"
+
         return CodeNode(
             id=str(uuid4()),
-            type="Class",
+            type=NodeType.CLASS,
             name=node.name,
             path=parent.path,
             parent_id=parent.id,
             start_line=node.lineno,
             end_line=getattr(node, "end_lineno", node.lineno),
             docstring=ast.get_docstring(node),
+            signature=signature,
             language=parent.language,
         )
 
     def _make_function_node(
         self, node: ast.FunctionDef | ast.AsyncFunctionDef, parent: CodeNode
     ) -> CodeNode:
+        # Reconstruct function signature
+        args_str = ast.unparse(node.args)
+        returns = f" -> {ast.unparse(node.returns)}" if node.returns else ""
+        prefix = "async " if isinstance(node, ast.AsyncFunctionDef) else ""
+        signature = f"{prefix}def {node.name}({args_str}){returns}"
+
         return CodeNode(
             id=str(uuid4()),
-            type="Function",
+            type=NodeType.FUNCTION,
             name=node.name,
             path=parent.path,
             parent_id=parent.id,
             start_line=node.lineno,
             end_line=getattr(node, "end_lineno", node.lineno),
             docstring=ast.get_docstring(node),
+            signature=signature,
             language=parent.language,
         )
 
@@ -134,5 +149,4 @@ class PythonParser(ParserInterface):
             owner = walk(root, comment) or root
             owner.comments.append(comment)
 
-    def _alias(self, a: ast.alias) -> str:
-        return f"{a.name} as {a.asname}" if a.asname else a.name
+

@@ -12,7 +12,7 @@ from repogpt.adapters.parser import parsers
 from repogpt.adapters.pipeline.simple_pipeline import SimplePipeline
 from repogpt.adapters.publisher.simple_publisher import SimplePublisher
 from repogpt.core.service import CodeRepoAnalysisService
-from repogpt.models import AnalysisConf
+from repogpt.models import AnalysisConf, RuntimeConf
 
 LEVELS: dict[str, int] = {"DEBUG": logging.DEBUG, "INFO": logging.INFO}
 
@@ -25,6 +25,11 @@ def _configure_logging(level: str) -> None:
     )
 
 
+from repogpt.adapters.formatters.python_skeleton_formatter import PythonSkeletonFormatter
+from repogpt.adapters.formatters.tree_formatter import TreeFormatter
+from repogpt.adapters.formatters.xml_formatter import XMLFormatter
+
+
 def main() -> int:  # noqa: D401
     parser = argparse.ArgumentParser(
         description="Analyze a code repository and output structured summaries.",
@@ -34,6 +39,18 @@ def main() -> int:  # noqa: D401
     parser.add_argument("--include-tests", action="store_true")
     parser.add_argument("--flatten", choices=["node", "file"], default="node")
     parser.add_argument("--format", choices=["json", "ndjson"], default="json")
+    parser.add_argument(
+        "--view",
+        choices=[
+            "human:map",
+            "human:api",
+            "human:code",
+            "llm:map",
+            "llm:interface",
+            "llm:source",
+        ],
+        help="Preset view mode for Human or LLM consumption.",
+    )
     parser.add_argument("--stdout", action="store_true")
     parser.add_argument("-o", "--output")
     parser.add_argument("--languages")
@@ -55,25 +72,61 @@ def main() -> int:  # noqa: D401
         args.output and Path(args.output).as_posix() == "/dev/stdout"
     )
 
-    conf = AnalysisConf(
+    # View preset logic
+    output_format = args.format
+    if args.view:
+        if args.view == "human:map":
+            output_format = "tree"
+        elif args.view == "llm:map":
+            output_format = "xml_map"
+        elif args.view == "llm:interface":
+            output_format = "skeleton"
+        elif args.view == "llm:source":
+            output_format = "xml_source"
+        # For unimplemented views, fallback or error?
+        # human:api -> skeleton (readable enough for now)
+        elif args.view == "human:api":
+            output_format = "skeleton"
+        # human:code -> not implemented yet, fallback to json?
+        # Let's just warn or use tree for now.
+        elif args.view == "human:code":
+            log.warning("human:code view not fully implemented, using tree")
+            output_format = "tree"
+
+    analysis_conf = AnalysisConf(
         repo_path=Path(args.repo_path).resolve(),
         include_tests=args.include_tests,
+        languages=langs,
+    )
+
+    runtime_conf = RuntimeConf(
         output=None if to_stdout else Path(args.output) if args.output else None,
         flatten_kind=args.flatten,
-        output_format=args.format,
+        output_format=output_format,
         to_stdout=to_stdout,
-        languages=langs,
         log_level=args.log_level,
         fail_fast=args.fail_fast,
     )
 
-    log.info("starting run", repo=str(conf.repo_path), format=conf.output_format)
+    log.info(
+        "starting run",
+        repo=str(analysis_conf.repo_path),
+        format=runtime_conf.output_format,
+    )
+
+    # Register formatters
+    formatters = {
+        "tree": TreeFormatter(),
+        "xml_map": XMLFormatter(mode="map"),
+        "xml_source": XMLFormatter(mode="source"),
+        "skeleton": PythonSkeletonFormatter(),
+    }
 
     CodeRepoAnalysisService(
         collector=SimpleCollector(),
         pipeline=SimplePipeline(parsers=parsers, processors={}),
-        publisher=SimplePublisher(),
-    ).run(runtime_conf=conf)
+        publisher=SimplePublisher(formatters=formatters),
+    ).run(analysis_conf=analysis_conf, runtime_conf=runtime_conf)
 
     return 0
 

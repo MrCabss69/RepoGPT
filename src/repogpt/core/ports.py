@@ -5,7 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Protocol
 
-from repogpt.models import AnalysisConf, CollectionResult, PipelineResult
+from repogpt.models import AnalysisConf, CollectionResult, PipelineResult, RuntimeConf
 
 
 class CollectorPort(Protocol):
@@ -20,6 +20,6 @@ class PipelinePort(Protocol):
 
 class PublisherPort(Protocol):
     def publish(
-        self, results: list[PipelineResult], conf: AnalysisConf
+        self, results: list[PipelineResult], analysis_conf: AnalysisConf, runtime_conf: RuntimeConf
     ) -> None:  # noqa: D401
         ...
