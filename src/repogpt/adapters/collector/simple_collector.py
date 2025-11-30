@@ -60,8 +60,30 @@ def should_ignore(
 
 
 class SimpleCollector(CollectorPort):
-    def collect(self, conf: AnalysisConf) -> CollectionResult:
+    def _should_skip_file(
+        self, p: Path, conf: AnalysisConf, allowed_exts: set[str]
+    ) -> tuple[bool, str | None]:
+        """Determine if a file should be skipped and why."""
+        if not p.is_file():
+            return True, None  # Silent skip for directories/non-files
 
+        # Extension check
+        if p.suffix.lstrip(".").lower() not in allowed_exts:
+            return True, "ignored"
+
+        # Tests check
+        if not conf.include_tests:
+            filename = p.parts[-1]
+            if "tests" in p.parts or filename.startswith(("test_", "test-")):
+                return True, "ignored"
+
+        # Size and binary check
+        if p.stat().st_size > conf.max_file_size or is_likely_binary(p):
+            return True, "ignored"
+
+        return False, None
+
+    def collect(self, conf: AnalysisConf) -> CollectionResult:
         repo_root = conf.repo_path.resolve()
         # ---------- sanity checks ----------
         if not repo_root.exists():
@@ -76,34 +98,20 @@ class SimpleCollector(CollectorPort):
         files: list[Path] = []
         skipped: list[Path] = []
         slogger = structlog.get_logger(__name__)
+
         for p in repo_root.rglob("*"):
             # Ignorar directorios, symlinks y patrones .repogptignore
             if should_ignore(p, repo_root, spec):
                 slogger.debug("skip", path=str(p), reason="ignored")
                 skipped.append(p)
                 continue
-            if not p.is_file():
-                continue
-            # Solo extensiones soportadas (puedes cambiar según tus parsers)
-            allowed_exts = set(
-                conf.languages or parsers.keys()
-            )  # parsers importado abajo
-            if p.suffix.lstrip(".").lower() not in allowed_exts:
-                slogger.debug("skip", path=str(p), reason="ignored")
-                skipped.append(p)
-                continue
-            # Excluye tests si así lo pide la conf
-            if not conf.include_tests:
-                filename = p.parts[-1]
-                if "tests" in p.parts or filename.startswith(("test_", "test-")):
-                    slogger.debug("skip", path=str(p), reason="ignored")
-                    skipped.append(p)
-                    continue
 
-            # Filtrar por tamaño y binarios
-            if p.stat().st_size > conf.max_file_size or is_likely_binary(p):
-                slogger.debug("skip", path=str(p), reason="ignored")
-                skipped.append(p)
+            should_skip, reason = self._should_skip_file(p, conf, allowed_exts)
+            if should_skip:
+                if reason:
+                    slogger.debug("skip", path=str(p), reason=reason)
+                    skipped.append(p)
                 continue
+
             files.append(p)
         return CollectionResult(files=files, skipped=skipped, types=None)

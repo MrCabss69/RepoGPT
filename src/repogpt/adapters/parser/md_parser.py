@@ -2,7 +2,7 @@
 import re
 from uuid import uuid4
 
-from repogpt.models import CodeNode, ParserInput, ParserInterface
+from repogpt.models import CodeNode, NodeType, ParserInput, ParserInterface
 from repogpt.utils.text_processing import count_blank_lines, extract_comments
 
 
@@ -34,7 +34,7 @@ class MarkdownParser(ParserInterface):
 
         root = CodeNode(
             id=str(uuid4()),
-            type="Module",
+            type=NodeType.MODULE,
             name=path.stem,
             language="markdown",
             path=str(path),
@@ -59,7 +59,7 @@ class MarkdownParser(ParserInterface):
             root.children.append(
                 CodeNode(
                     id=str(uuid4()),
-                    type="Heading",
+                    type=NodeType.HEADING,
                     name=str(h["title"]),
                     language="markdown",
                     path=root.path,
@@ -80,6 +80,10 @@ class MarkdownParser(ParserInterface):
         code_blocks = []
         for m in self.FENCE_RE.finditer(content):
             code_blocks.append(content.count("\n", 0, m.start()) + 1)
+        if len(code_blocks) % 2 != 0:
+            # Unmatched code fence, ignore the last one
+            code_blocks = code_blocks[:-1]
+
         # Group code blocks by pairs (start, end)
         for i in range(0, len(code_blocks), 2):
             try:
@@ -88,7 +92,7 @@ class MarkdownParser(ParserInterface):
                 root.children.append(
                     CodeNode(
                         id=str(uuid4()),
-                        type="CodeBlock",
+                        type=NodeType.CODE_BLOCK,
                         name=None,
                         language="markdown",
                         path=root.path,
