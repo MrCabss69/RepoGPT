@@ -13,6 +13,9 @@ from repogpt.adapters.pipeline.simple_pipeline import SimplePipeline
 from repogpt.adapters.publisher.simple_publisher import SimplePublisher
 from repogpt.core.service import CodeRepoAnalysisService
 from repogpt.models import AnalysisConf, RuntimeConf
+from repogpt.adapters.formatters.python_skeleton_formatter import PythonSkeletonFormatter
+from repogpt.adapters.formatters.tree_formatter import TreeFormatter
+from repogpt.adapters.formatters.xml_formatter import XMLFormatter
 
 LEVELS: dict[str, int] = {"DEBUG": logging.DEBUG, "INFO": logging.INFO}
 
@@ -25,9 +28,7 @@ def _configure_logging(level: str) -> None:
     )
 
 
-from repogpt.adapters.formatters.python_skeleton_formatter import PythonSkeletonFormatter
-from repogpt.adapters.formatters.tree_formatter import TreeFormatter
-from repogpt.adapters.formatters.xml_formatter import XMLFormatter
+
 
 
 def main() -> int:  # noqa: D401

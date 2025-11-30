@@ -5,7 +5,7 @@ from pathlib import Path
 from repogpt.models import AnalysisConf, RuntimeConf
 
 
-def test_analysis_conf_default_values():
+def test_analysis_conf_default_values() -> None:
     """Test AnalysisConf has correct defaults (domain concerns)."""
     conf = AnalysisConf(repo_path=Path("/tmp/test"))
 
@@ -15,7 +15,7 @@ def test_analysis_conf_default_values():
     assert conf.languages is None
 
 
-def test_analysis_conf_with_custom_values():
+def test_analysis_conf_with_custom_values() -> None:
     """Test AnalysisConf accepts custom values."""
     conf = AnalysisConf(
         repo_path=Path("/tmp/test"),
@@ -29,7 +29,7 @@ def test_analysis_conf_with_custom_values():
     assert conf.languages == ["py", "md"]
 
 
-def test_runtime_conf_default_values():
+def test_runtime_conf_default_values() -> None:
     """Test RuntimeConf has correct defaults (execution concerns)."""
     conf = RuntimeConf()
 
@@ -41,7 +41,7 @@ def test_runtime_conf_default_values():
     assert conf.fail_fast is False
 
 
-def test_runtime_conf_with_custom_values():
+def test_runtime_conf_with_custom_values() -> None:
     """Test RuntimeConf accepts custom values."""
     conf = RuntimeConf(
         output=Path("/tmp/output.json"),
@@ -60,7 +60,7 @@ def test_runtime_conf_with_custom_values():
     assert conf.fail_fast is True
 
 
-def test_configs_are_independent():
+def test_configs_are_independent() -> None:
     """Test that AnalysisConf and RuntimeConf are truly separate."""
     analysis = AnalysisConf(repo_path=Path("/tmp/test"))
     runtime = RuntimeConf()

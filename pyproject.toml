@@ -80,13 +80,16 @@ exclude = '''
 line-length = 100
 target-version = "py311"
 select = ["E", "F", "I", "UP", "B", "C4", "DTZ"]
-exclude = ["src/repogpt/__init__.py"]
+exclude = ["src/repogpt/__init__.py", "tests/data/"]
 
 [tool.mypy]
 strict = true
 python_version = "3.11"
 mypy_path = ["src"]
 ignore_missing_imports = true
+exclude = [
+    "tests/data/",
+]
 
 [tool.ruff.lint]
 ignore = ["I001"]

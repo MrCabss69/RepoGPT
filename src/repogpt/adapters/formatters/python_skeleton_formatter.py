@@ -16,7 +16,8 @@ class PythonSkeletonFormatter(FormatterProtocol):
         
         if node.type == NodeType.MODULE:
             # Module level: just visit children
-            # Maybe add docstring if it exists (CodeNode doesn't capture module docstring explicitly in py_parser yet?
+            # Maybe add docstring if it exists (CodeNode doesn't capture module docstring
+            # explicitly in py_parser yet?
             # Actually py_parser root node doesn't capture docstring, it's in the body.
             # But let's assume if we had it.
             pass

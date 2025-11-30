@@ -3,7 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 from xml.sax.saxutils import escape
 
-from repogpt.models import CodeNode, FormatterProtocol, NodeType
+from repogpt.models import CodeNode, FormatterProtocol
 
 
 class XMLFormatter(FormatterProtocol):
@@ -23,8 +23,10 @@ class XMLFormatter(FormatterProtocol):
         path = root.path or "unknown"
         
         # Calculate size/loc if available
-        size = root.metrics.get("lines_of_code", 0) # This is LOC, not bytes.
-        # file_info might be needed for bytes size, but CodeNode doesn't have it directly in root.metrics usually?
+        # Calculate size/loc if available
+        # size = root.metrics.get("lines_of_code", 0)  # This is LOC, not bytes.
+        # file_info might be needed for bytes size, but CodeNode doesn't have it directly
+        # in root.metrics usually?
         # Actually py_parser puts blank_lines and lines_of_code in metrics.
         # PipelineResult has file_info with size (bytes).
         # But Formatter only sees CodeNode.
