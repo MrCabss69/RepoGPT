@@ -77,6 +77,7 @@ repogpt path-to-project/  --flatten node --format ndjson --stdout | jq 'select(.
 
 | Flag                       | Default         | Description                                                                                                                     |
 | -------------------------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `--view {human:map,llm:interface,...}` | - | **NEW** Preset views for Human or LLM consumption.<br>Overrides `--format` and `--flatten`. |
 | `--flatten {node,file}`    | `node`          | *node*: every `CodeNode` appears (can explode to many lines).<br>*file*: only the root node (tree) per file.                    |
 | `--format {json,ndjson}`   | `json`          | Output container.<br>*json*: single list written to file.<br>*ndjson*: one JSON object per line (either node or file as above). |
 | `--stdout`                 | -               | Stream to STDOUT instead of file.<br>Passing `-o /dev/stdout` has the same effect.                                              |
@@ -135,6 +136,23 @@ docs/build/
 ```text
 {"id":"…","type":"Module", ... ,"path":"README.md","lang":"md"}
 {"id":"…","type":"Module", ... ,"path":"src/repogpt/__init__.py","lang":"py"}
+```
+
+### 3. UX Modes (New)
+
+**Human Map** (`--view human:map`):
+```text
+/path/to/repo (1200 loc)
+├── Module: main
+│   └── Function: main
+```
+
+**LLM Interface** (`--view llm:interface`):
+```python
+class Helper:
+    """Helper class."""
+    def do_work(self, x: int) -> None:
+        ...
 ```
 
 ---
