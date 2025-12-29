@@ -31,9 +31,7 @@ class PythonParser(ParserInterface):
             end_line=content.count("\n") + 1,
             metrics={
                 "blank_lines": count_blank_lines(content),
-                "lines_of_code": len(
-                    [line for line in content.splitlines() if line.strip()]
-                ),
+                "lines_of_code": len([line for line in content.splitlines() if line.strip()]),
             },
         )
 
@@ -52,9 +50,7 @@ class PythonParser(ParserInterface):
         """Recursively visit AST nodes and build CodeNode instances."""
         for child in ast.iter_child_nodes(node):
             cn = None
-            if isinstance(
-                child, ast.Import | ast.ImportFrom
-            ):  # <-- nuevo (Python 3.10+)
+            if isinstance(child, ast.Import | ast.ImportFrom):  # <-- nuevo (Python 3.10+)
                 cn = self._make_import_node(child, parent_node)
             elif isinstance(child, ast.ClassDef):
                 cn = self._make_class_node(child, parent_node)
@@ -68,19 +64,18 @@ class PythonParser(ParserInterface):
                 # Sigue recorriendo (por si hay anidados, ej: funciones en funciones)
                 self._visit(child, parent_node=parent_node)
 
-    def _make_import_node(
-        self, node: ast.Import | ast.ImportFrom, parent: CodeNode
-    ) -> CodeNode:
+    def _make_import_node(self, node: ast.Import | ast.ImportFrom, parent: CodeNode) -> CodeNode:
         imports = [{"name": a.name, "type": "external"} for a in node.names]
         return CodeNode(
             id=str(uuid4()),
             type=NodeType.IMPORT,
-            name=None,
+            name=", ".join(i["name"] for i in imports),
             path=parent.path,
             parent_id=parent.id,
             start_line=node.lineno,
             end_line=getattr(node, "end_lineno", node.lineno),
             dependencies=imports,
+            signature=ast.unparse(node),
             language=parent.language,
         )
 
@@ -127,9 +122,7 @@ class PythonParser(ParserInterface):
             language=parent.language,
         )
 
-    def _associate_comments(
-        self, root: CodeNode, comments: list[dict[str, Any]]
-    ) -> None:
+    def _associate_comments(self, root: CodeNode, comments: list[dict[str, Any]]) -> None:
         """Attach comments to the smallest containing CodeNode by line range."""
 
         def walk(node: CodeNode, comment: dict[str, Any]) -> CodeNode | None:
@@ -148,5 +141,3 @@ class PythonParser(ParserInterface):
         for comment in comments:
             owner = walk(root, comment) or root
             owner.comments.append(comment)
-
-

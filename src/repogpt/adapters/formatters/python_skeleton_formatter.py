@@ -13,7 +13,7 @@ class PythonSkeletonFormatter(FormatterProtocol):
 
     def _visit(self, node: CodeNode, lines: list[str], indent: int) -> None:
         prefix = "    " * indent
-        
+
         if node.type == NodeType.MODULE:
             # Module level: just visit children
             # Maybe add docstring if it exists (CodeNode doesn't capture module docstring
@@ -27,21 +27,21 @@ class PythonSkeletonFormatter(FormatterProtocol):
             lines.append(f"{prefix}{sig}:")
             if node.docstring:
                 lines.append(f'{prefix}    """{node.docstring}"""')
-            
+
             # If no children, add pass
             if not node.children:
                 lines.append(f"{prefix}    pass")
-            
+
         elif node.type == NodeType.FUNCTION:
             sig = node.signature or f"def {node.name}(...)"
             lines.append(f"{prefix}{sig}:")
             if node.docstring:
                 lines.append(f'{prefix}    """{node.docstring}"""')
             lines.append(f"{prefix}    ...")  # Ellipsis for body
-            
+
             # Functions usually don't have children in our parser unless nested functions/classes
             # If they do, we can visit them.
-            
+
         elif node.type == NodeType.IMPORT:
             # Reconstruct import?
             # We stored dependencies=[{'name': '...', 'type': 'external'}]
@@ -54,14 +54,14 @@ class PythonSkeletonFormatter(FormatterProtocol):
         # For classes, we indent children.
         # For modules, we don't indent.
         # For functions, we indent if we visit children (nested).
-        
+
         next_indent = indent
         if node.type in (NodeType.CLASS, NodeType.FUNCTION):
             next_indent += 1
-        
+
         for child in node.children:
             self._visit(child, lines, next_indent)
-            
+
         # Add a blank line after top-level definitions for readability
         if indent == 0 and node.type != NodeType.MODULE:
             lines.append("")

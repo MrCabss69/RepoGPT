@@ -16,6 +16,8 @@ from repogpt.models import AnalysisConf, RuntimeConf
 from repogpt.adapters.formatters.python_skeleton_formatter import PythonSkeletonFormatter
 from repogpt.adapters.formatters.tree_formatter import TreeFormatter
 from repogpt.adapters.formatters.xml_formatter import XMLFormatter
+from repogpt.adapters.formatters.toon_formatter import ToonFormatter
+from repogpt.adapters.formatters.graph_formatter import GraphFormatter
 
 LEVELS: dict[str, int] = {"DEBUG": logging.DEBUG, "INFO": logging.INFO}
 
@@ -28,18 +30,32 @@ def _configure_logging(level: str) -> None:
     )
 
 
-
-
-
 def main() -> int:  # noqa: D401
     parser = argparse.ArgumentParser(
         description="Analyze a code repository and output structured summaries.",
         formatter_class=argparse.ArgumentDefaultsHelpFormatter,
     )
-    parser.add_argument("repo_path")
-    parser.add_argument("--include-tests", action="store_true")
-    parser.add_argument("--flatten", choices=["node", "file"], default="node")
-    parser.add_argument("--format", choices=["json", "ndjson"], default="json")
+    parser.add_argument(
+        "repo_path",
+        help="Path to the repository to analyze.",
+    )
+    parser.add_argument(
+        "--include-tests",
+        action="store_true",
+        help="Include tests/ and test_*.py files in the analysis.",
+    )
+    parser.add_argument(
+        "--flatten",
+        choices=["node", "file"],
+        default="node",
+        help=("'node' emits every CodeNode; 'file' emits only the root node per file."),
+    )
+    parser.add_argument(
+        "--format",
+        choices=["json", "ndjson"],
+        default="json",
+        help=("Output container: 'json' is a single JSON list, 'ndjson' is one object per line."),
+    )
     parser.add_argument(
         "--view",
         choices=[
@@ -49,29 +65,45 @@ def main() -> int:  # noqa: D401
             "llm:map",
             "llm:interface",
             "llm:source",
+            "llm:toon",
+            "llm:graph",
         ],
-        help="Preset view mode for Human or LLM consumption.",
+        help=("Preset view mode for Human or LLM consumption. Overrides --format and --flatten."),
     )
-    parser.add_argument("--stdout", action="store_true")
-    parser.add_argument("-o", "--output")
-    parser.add_argument("--languages")
+    parser.add_argument(
+        "--stdout",
+        action="store_true",
+        help="Write analysis to stdout instead of a file.",
+    )
+    parser.add_argument(
+        "-o",
+        "--output",
+        help="Output file path. Ignored when --stdout is set.",
+    )
+    parser.add_argument(
+        "--languages",
+        help=("Comma-separated list of file extensions to include, for example 'py,md'."),
+    )
     # phase‑3 flags
-    parser.add_argument("--log-level", choices=["INFO", "DEBUG"], default="INFO")
-    parser.add_argument("--fail-fast", action="store_true")
+    parser.add_argument(
+        "--log-level",
+        choices=["INFO", "DEBUG"],
+        default="INFO",
+        help="Logging verbosity for structlog (INFO or DEBUG).",
+    )
+    parser.add_argument(
+        "--fail-fast",
+        action="store_true",
+        help="Abort on first parser error and exit with status 1.",
+    )
 
     args = parser.parse_args()
 
     _configure_logging(args.log_level)
     log = structlog.get_logger()
 
-    langs = (
-        [s.strip().lower() for s in args.languages.split(",")]
-        if args.languages
-        else None
-    )
-    to_stdout = args.stdout or (
-        args.output and Path(args.output).as_posix() == "/dev/stdout"
-    )
+    langs = [s.strip().lower() for s in args.languages.split(",")] if args.languages else None
+    to_stdout = args.stdout or (args.output and Path(args.output).as_posix() == "/dev/stdout")
 
     # View preset logic
     output_format = args.format
@@ -84,6 +116,10 @@ def main() -> int:  # noqa: D401
             output_format = "skeleton"
         elif args.view == "llm:source":
             output_format = "xml_source"
+        elif args.view == "llm:toon":
+            output_format = "toon"
+        elif args.view == "llm:graph":
+            output_format = "graph"
         # For unimplemented views, fallback or error?
         # human:api -> skeleton (readable enough for now)
         elif args.view == "human:api":
@@ -118,9 +154,11 @@ def main() -> int:  # noqa: D401
     # Register formatters
     formatters = {
         "tree": TreeFormatter(),
-        "xml_map": XMLFormatter(mode="map"),
-        "xml_source": XMLFormatter(mode="source"),
+        "xml_map": XMLFormatter(mode="map", base_path=Path.cwd()),
+        "xml_source": XMLFormatter(mode="source", base_path=Path.cwd()),
         "skeleton": PythonSkeletonFormatter(),
+        "toon": ToonFormatter(),
+        "graph": GraphFormatter(),
     }
 
     CodeRepoAnalysisService(

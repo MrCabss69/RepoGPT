@@ -11,7 +11,7 @@ class MarkdownParser(ParserInterface):
 
     HEADING_RE = re.compile(r"^(#+)\s+(.*)$", re.MULTILINE)
     LINK_RE = re.compile(r"\[([^\]]+)\]\(([^)]+)\)")
-    FENCE_RE = re.compile(r"^```", re.MULTILINE)
+    FENCE_RE = re.compile(r"^```(.*)$", re.MULTILINE)
 
     def __init__(self) -> None:
         """Initialize the Markdown parser."""
@@ -64,9 +64,7 @@ class MarkdownParser(ParserInterface):
                     language="markdown",
                     path=root.path,
                     start_line=int(h["start_line"]),
-                    end_line=int(
-                        h["start_line"]
-                    ),  # No sabemos el rango, solo el inicio
+                    end_line=int(h["start_line"]),  # No sabemos el rango, solo el inicio
                     parent_id=root.id,
                     metrics={"level": h["level"]},
                 )
@@ -93,7 +91,7 @@ class MarkdownParser(ParserInterface):
                     CodeNode(
                         id=str(uuid4()),
                         type=NodeType.CODE_BLOCK,
-                        name=None,
+                        name=self._get_fence_lang(content, start) or "block",
                         language="markdown",
                         path=root.path,
                         start_line=start,
@@ -117,3 +115,14 @@ class MarkdownParser(ParserInterface):
                 root.tags.append("FIXME")
 
         return root
+
+    def _get_fence_lang(self, content: str, start_line: int) -> str | None:
+        """Extract language from the code fence at the given line."""
+        lines = content.splitlines()
+        # start_line is 1-indexed
+        if start_line <= len(lines):
+            line = lines[start_line - 1]
+            match = self.FENCE_RE.match(line)
+            if match:
+                return match.group(1).strip()
+        return None

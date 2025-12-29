@@ -22,9 +22,7 @@ def _json_lines(stdout: str) -> list[dict[str, Any]]:
 
 
 def test_languages_filter() -> None:
-    out = _run(
-        ["--languages", "py", "--stdout", "--format", "ndjson", "--flatten", "file"]
-    )
+    out = _run(["--languages", "py", "--stdout", "--format", "ndjson", "--flatten", "file"])
     objs = _json_lines(out)
     assert objs, "expected at least one object"
     assert all(o["lang"] == "py" for o in objs)

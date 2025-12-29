@@ -27,7 +27,6 @@ class RuntimeConf:
     fail_fast: bool = False  # abort on first parser error
 
 
-
 @dataclass
 class ParserInput:
     file_path: Path

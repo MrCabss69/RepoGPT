@@ -155,6 +155,20 @@ class Helper:
         ...
 ```
 
+**Graph View** (`--view llm:graph`):
+
+```bash
+repogpt /path/to/repo --view llm:graph --stdout > imports_graph.ndjson
+```
+
+Each line is a small JSON object representing an import edge, e.g.:
+
+```json
+{"from": "src/repogpt/adapters/pipeline/simple_pipeline.py", "import": "repogpt.models", "dep_type": "internal"}
+```
+
+Perfect for architecture tooling, dependency visualisation or as structured input for LLMs.
+
 ---
 
 ## Logging & diagnostics

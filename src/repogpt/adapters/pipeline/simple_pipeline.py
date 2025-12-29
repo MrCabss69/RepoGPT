@@ -62,13 +62,9 @@ class SimplePipeline(PipelinePort):
             root = parser.parse(ParserInput(file, file_info))
             for processor in self.processors.values():
                 root = processor(root)
-            return PipelineResult(
-                path=file, language=ext, root=root, file_info=file_info
-            )
+            return PipelineResult(path=file, language=ext, root=root, file_info=file_info)
         except Exception as exc:  # noqa: BLE001 – queremos capturarlo todo
-            tb_short = "\n".join(
-                traceback.format_exception_only(type(exc), exc)
-            ).strip()
+            tb_short = "\n".join(traceback.format_exception_only(type(exc), exc)).strip()
             logger.exception("pipeline error", path=file, error=tb_short)
             return PipelineResult(
                 path=file, language=ext, root=None, error=tb_short, file_info=file_info

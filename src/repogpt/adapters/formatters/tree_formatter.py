@@ -17,18 +17,19 @@ class TreeFormatter(FormatterProtocol):
         # Filter children to show? Maybe we show everything.
         children = node.children
         count = len(children)
-        
+
         for i, child in enumerate(children):
             is_last = i == count - 1
             connector = "└── " if is_last else "├── "
-            
+
             # Info string
-            info = f"{child.type}: {child.name}"
+            name = child.name or ""
+            info = f"{child.type}: {name}" if name else f"{child.type}"
             if child.type == NodeType.FUNCTION:
                 # Maybe show args?
                 pass
-            
+
             lines.append(f"{prefix}{connector}{info}")
-            
+
             new_prefix = prefix + ("    " if is_last else "│   ")
             self._visit(child, lines, new_prefix)

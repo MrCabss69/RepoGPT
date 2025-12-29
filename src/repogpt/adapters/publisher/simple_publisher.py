@@ -64,19 +64,16 @@ class SimplePublisher(PublisherPort):
             # If we are outputting "Source", we might want concatenated.
             # The FormatterProtocol takes a root node and returns a string.
             # We need to aggregate these strings.
-            
+
             output_content = []
             for res in successes:
                 if res.root:
                     output_content.append(formatter.format(res.root))
-            
+
             final_output = "\n".join(output_content)
-            
-            sink_stdout = (
-                runtime_conf.to_stdout
-                or runtime_conf.output is None
-            )
-            
+
+            sink_stdout = runtime_conf.to_stdout or runtime_conf.output is None
+
             if sink_stdout:
                 sys.stdout.write(final_output + "\n")
             else:
@@ -102,19 +99,13 @@ class SimplePublisher(PublisherPort):
                 for it in data_iterables:
                     yield from it
 
-            sink_stdout = (
-                runtime_conf.to_stdout
-                or (
-                    runtime_conf.output is None
-                    and runtime_conf.output_format == "ndjson"
-                )
+            sink_stdout = runtime_conf.to_stdout or (
+                runtime_conf.output is None and runtime_conf.output_format == "ndjson"
             )
             if sink_stdout:
                 self._write_stream(line_iter(), runtime_conf)
             else:
-                output_path = runtime_conf.output or os.path.join(
-                    os.getcwd(), "analysis.json"
-                )
+                output_path = runtime_conf.output or os.path.join(os.getcwd(), "analysis.json")
                 with open(output_path, "w", encoding="utf-8") as fh:
                     if runtime_conf.output_format == "json":
                         json.dump(list(line_iter()), fh, ensure_ascii=False, indent=2)

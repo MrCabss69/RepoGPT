@@ -35,9 +35,7 @@ def calculate_file_hash(file_path: Path, algorithm: str = "sha256") -> str | Non
     except ValueError:
         logger.error("Algoritmo de hash inválido: %s", algorithm)
     except Exception as e:
-        logger.error(
-            "Error inesperado calculando hash para %s: %s", file_path, e, exc_info=True
-        )
+        logger.error("Error inesperado calculando hash para %s: %s", file_path, e, exc_info=True)
 
     return None
 
@@ -60,16 +58,12 @@ def is_likely_binary(file_path: Path, check_bytes: int = 1024) -> bool:
         with file_path.open("rb") as f:
             chunk = f.read(check_bytes)
             if b"\x00" in chunk:
-                logger.debug(
-                    "Detectado byte NULL en %s, marcando como binario.", file_path
-                )
+                logger.debug("Detectado byte NULL en %s, marcando como binario.", file_path)
                 return True
             # Podríamos añadir más heurísticas aquí si fuera necesario
             # Por ejemplo, buscar un alto porcentaje de caracteres no imprimibles.
     except FileNotFoundError:
-        logger.warning(
-            "Archivo no encontrado al verificar si es binario: %s", file_path
-        )
+        logger.warning("Archivo no encontrado al verificar si es binario: %s", file_path)
         return False  # No se puede determinar, asumir no binario por seguridad
     except PermissionError:
         logger.warning("Permiso denegado al verificar si es binario: %s", file_path)
@@ -78,9 +72,7 @@ def is_likely_binary(file_path: Path, check_bytes: int = 1024) -> bool:
         logger.warning("Error de OS verificando si %s es binario: %s", file_path, e)
         return False  # Asumir no binario
     except Exception as e:
-        logger.warning(
-            "Error inesperado verificando si %s es binario: %s", file_path, e
-        )
+        logger.warning("Error inesperado verificando si %s es binario: %s", file_path, e)
         return False  # Asumir no binario
 
     logger.debug("%s no parece binario (basado en byte NULL).", file_path)
